@@ -1,0 +1,42 @@
+# =============================================================================
+# RCA Agent — recommended cron cadences
+#
+# Install: `crontab scripts/schedule.cron` (review paths first!)
+# This file assumes the project lives at $HOME/rca-agent. Adjust as needed.
+# All stdout/stderr lands in logs/ingestion/*.log via scripts/refresh.sh.
+#
+# Per-source rationale:
+#   * Splunk app logs       15 min  — continuous stream; incidents need fresh data
+#   * Splunk perf          60 min  — hourly summaries are enough
+#   * Control-M logs       15 min  — captures newly-finished job runs
+#   * Control-M defs      daily   — change rarely (schedule edits)
+#   * Source code         hourly  — ground truth from PR merges; use webhook for
+#                                   true real-time (see doc); hourly is a safe
+#                                   fallback
+#   * Vendor docs         weekly  — change very rarely
+#   * Feedback runbook    hourly  — learns from new ratings within the hour
+# =============================================================================
+
+PROJECT=/home/ritesh/rca-agent
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# ---- per-universe: legacy ----
+*/15 *  * * *  $PROJECT/scripts/refresh.sh legacy splunk_app
+0    *  * * *  $PROJECT/scripts/refresh.sh legacy splunk_perf
+*/15 *  * * *  $PROJECT/scripts/refresh.sh legacy controlm_logs
+30   2  * * *  $PROJECT/scripts/refresh.sh legacy controlm_defs
+15   *  * * *  $PROJECT/scripts/refresh.sh legacy source_code
+
+# ---- per-universe: new ----
+*/15 *  * * *  $PROJECT/scripts/refresh.sh new    splunk_app
+0    *  * * *  $PROJECT/scripts/refresh.sh new    splunk_perf
+*/15 *  * * *  $PROJECT/scripts/refresh.sh new    controlm_logs
+30   2  * * *  $PROJECT/scripts/refresh.sh new    controlm_defs
+15   *  * * *  $PROJECT/scripts/refresh.sh new    source_code
+
+# ---- shared sources ----
+0    3  * * 0  $PROJECT/scripts/refresh.sh shared vendor_docs        # Sun 03:00
+5    *  * * *  $PROJECT/scripts/refresh.sh shared feedback_runbook   # hourly
+
+# vim:ft=crontab

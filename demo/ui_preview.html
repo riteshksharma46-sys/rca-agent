@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RTCE AI — UI preview</title>
+<style>
+  :root {
+    --bg: #0e1117;
+    --bg-sidebar: #181a23;
+    --bg-card: #1a1d29;
+    --bg-input: #21242f;
+    --text: #fafafa;
+    --text-dim: #a0a6b3;
+    --text-muted: #6b7180;
+    --accent: #ff4b4b;
+    --accent-blue: #3778ff;
+    --accent-green: #19c37d;
+    --accent-yellow: #f1b44a;
+    --border: #2a2d3a;
+    --user-bubble: #2a2d3a;
+    --bot-bubble: #1a1d29;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { display: flex; min-height: 100vh; }
+
+  /* ============== sidebar ============== */
+  aside {
+    width: 320px;
+    flex: 0 0 320px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    padding: 24px 20px;
+    overflow-y: auto;
+  }
+  aside h1 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+  }
+  .caption { color: var(--text-muted); font-size: 12px; }
+  .divider { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  .expander {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+  .expander > .head {
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .expander > .body { padding: 4px 14px 14px 14px; }
+
+  .metric { display: flex; justify-content: space-between; padding: 6px 0; }
+  .metric .label { color: var(--text-dim); }
+  .metric .value { font-weight: 700; font-size: 16px; }
+
+  input[type=text] {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  label { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px; }
+  button.sidebar-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  button.sidebar-btn:hover { background: var(--bg-card); }
+
+  /* ============== main ============== */
+  main {
+    flex: 1;
+    padding: 32px 48px;
+    max-width: 1100px;
+  }
+  main > h2 {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 24px 0;
+  }
+  .bubble {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .avatar {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .avatar.user { background: #4a5166; }
+  .avatar.bot { background: #2f3e5d; color: var(--accent-blue); }
+  .bubble .body { flex: 1; }
+  .bubble .body p { margin: 0 0 8px 0; }
+  .trace-caption {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-family: "SF Mono", Menlo, monospace;
+  }
+  .trace-caption code {
+    background: var(--bg-input);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--accent-yellow);
+  }
+
+  /* syntax highlight */
+  code.src-tag { color: var(--accent-green); font-family: "SF Mono", Menlo, monospace; }
+  .src-tag-rb { color: var(--accent-yellow); }
+
+  /* chat input */
+  .chat-input {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    padding-top: 16px;
+    margin-top: 24px;
+  }
+  .chat-input input {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    font-size: 15px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    width: 100%;
+  }
+
+  /* feedback widget */
+  .feedback-card, .sn-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin-top: 24px;
+  }
+  .feedback-card h3, .sn-card h3 {
+    margin: 0 0 4px 0;
+    font-size: 15px;
+  }
+  .feedback-card .sub { color: var(--text-dim); font-size: 12px; margin-bottom: 12px; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); }
+  .btn.good    { border-left: 3px solid var(--accent-green); }
+  .btn.meh     { border-left: 3px solid var(--accent-yellow); }
+  .btn.bad     { border-left: 3px solid var(--accent); }
+  .btn:hover   { background: #2a2d3a; }
+
+  /* SN collapsible */
+  .sn-card details summary {
+    list-style: none;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .sn-card details summary::-webkit-details-marker { display: none; }
+  .sn-card details summary::before { content: "▸ "; color: var(--text-muted); }
+  .sn-card details[open] summary::before { content: "▾ "; }
+  .sn-input-row { display: flex; gap: 12px; margin-top: 12px; }
+  .sn-input-row > * { flex: 1; }
+
+  /* preview monospace block */
+  pre.preview {
+    background: var(--bg-input);
+    color: var(--text-dim);
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+
+  /* badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .badge-rb { background: rgba(241, 180, 74, 0.2); color: var(--accent-yellow); }
+  .badge-log { background: rgba(55, 120, 255, 0.15); color: var(--accent-blue); }
+  .badge-cm  { background: rgba(25, 195, 125, 0.15); color: var(--accent-green); }
+
+  /* scene controls */
+  .scene-ctl {
+    position: fixed;
+    top: 14px;
+    right: 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    gap: 6px;
+    z-index: 100;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  .scene-ctl button {
+    background: transparent;
+    border: 0;
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .scene-ctl button.on {
+    background: var(--accent);
+    color: white;
+  }
+  .note { color: var(--text-muted); font-size: 12px; margin: 8px 0 0 0; }
+  .scene { display: none; }
+  .scene.on { display: block; }
+</style>
+</head>
+<body>
+
+<div class="scene-ctl">
+  <span class="note" style="margin-right:8px; align-self:center;">Scene:</span>
+  <button onclick="show('s1')" id="b1" class="on">1 — fresh start</button>
+  <button onclick="show('s2')" id="b2">2 — mid-conversation (runbook used)</button>
+  <button onclick="show('s3')" id="b3">3 — feedback widget open</button>
+  <button onclick="show('s4')" id="b4">4 — posting RCA to SN</button>
+</div>
+
+<div class="wrap">
+
+<!-- ========================================================== SIDEBAR -->
+<aside>
+  <h1>RTCE AI</h1>
+  <p class="caption">Local RAG · Phi-3 mini 4K · ChromaDB</p>
+
+  <hr class="divider">
+
+  <label style="font-size:13px;color:var(--text);font-weight:600;margin-bottom:6px;display:block;">
+    Application stack
+  </label>
+  <div id="universe-toggle" style="display:flex;gap:8px;background:var(--bg-card);padding:4px;border-radius:8px;">
+    <label id="u-legacy-label" style="flex:1;display:flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:6px;cursor:pointer;background:var(--bg-input);transition:background .15s;">
+      <input type="radio" name="universe" value="legacy" style="margin-right:6px;" onchange="updateUniverse()"> Legacy (4.9)
+    </label>
+    <label id="u-new-label" style="flex:1;display:flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:6px;cursor:pointer;background:var(--accent);color:white;transition:background .15s;">
+      <input type="radio" name="universe" value="new" checked style="margin-right:6px;accent-color:white;" onchange="updateUniverse()"> New (5.3)
+    </label>
+  </div>
+  <p class="caption" style="margin-top:6px;">Current: <strong id="u-current" style="color:var(--accent);">New (5.3)</strong></p>
+
+  <div class="expander" style="margin-top:14px;">
+    <div class="head">Refresh now ▸</div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="expander">
+    <div class="head">Index stats ▾</div>
+    <div class="body">
+      <div class="metric"><span class="label">source_code</span>      <span class="value">12,841</span></div>
+      <div class="metric"><span class="label">splunk_app</span>       <span class="value">  3,207</span></div>
+      <div class="metric"><span class="label">splunk_perf</span>      <span class="value">  2,896</span></div>
+      <div class="metric"><span class="label">controlm_logs</span>    <span class="value">    482</span></div>
+      <div class="metric"><span class="label">controlm_defs</span>    <span class="value">    301</span></div>
+      <div class="metric"><span class="label">vendor_docs</span>      <span class="value">  1,104</span></div>
+      <div class="metric"><span class="label">feedback_runbook</span> <span class="value">     27</span></div>
+    </div>
+  </div>
+
+  <div class="expander">
+    <div class="head">Runbook progress ▾</div>
+    <div class="body">
+      <p class="caption" style="margin:0 0 10px 0;"><b>34</b> RCAs reviewed in last 30 days</p>
+      <div class="metric"><span class="label">✓ Spot-on</span>    <span class="value" style="color:var(--accent-green);">21</span></div>
+      <div class="metric"><span class="label">≈ Close</span>       <span class="value" style="color:var(--accent-yellow);">9</span></div>
+      <div class="metric"><span class="label">✗ Incorrect</span>   <span class="value" style="color:var(--accent);">4</span></div>
+      <p class="caption" style="margin-top:10px;">
+        Feedback flows into the <code>feedback_runbook</code> collection
+        via <code>python -m ingestion.feedback_runbook</code>.
+      </p>
+    </div>
+  </div>
+
+  <label>Your name (for reviews)</label>
+  <input type="text" value="ritesh">
+
+  <hr class="divider">
+
+  <button class="sidebar-btn">Clear chat</button>
+  <p class="caption" style="margin-top:16px;">LLM: <code>4096</code> ctx · temp=0.1</p>
+</aside>
+
+<!-- ========================================================== MAIN -->
+<main>
+
+<!-- =============== SCENE 1: fresh start =============== -->
+<div class="scene on" id="s1">
+  <h2>Ask anything about your prod</h2>
+  <div class="bubble">
+    <div class="avatar bot">🤖</div>
+    <div class="body">
+      <p>Hi — ask me about an incident, a job failure, a piece of code, or how a service is documented. If your question mentions an <code>INC…</code> number, I'll offer to post the RCA back to that ticket.</p>
+    </div>
+  </div>
+  <div class="chat-input">
+    <input type="text" placeholder="Type your question..." value="">
+  </div>
+  <p class="note">Scene 1 of 4 — the blank page you land on. The sidebar is already showing live counts from ChromaDB and the runbook feedback log.</p>
+</div>
+
+<!-- =============== SCENE 2: mid-convo with runbook =============== -->
+<div class="scene" id="s2">
+  <h2>Ask anything about your prod</h2>
+
+  <div class="bubble">
+    <div class="avatar user">R</div>
+    <div class="body">
+      <p>Why did FIN_DAILY_BATCH fail overnight on INC0012345?</p>
+    </div>
+  </div>
+
+  <div class="bubble">
+    <div class="avatar bot">🤖</div>
+    <div class="body">
+      <p><strong>Most likely root cause:</strong> the job failed at 02:14 when the <code>/var</code> filesystem on <code>fin-db-01</code> reached 98% utilisation, triggering a DB connection timeout that exceeded <code>max_retries=3</code> in the orders service.</p>
+
+      <p><strong>Evidence:</strong></p>
+      <ul>
+        <li><span class="badge badge-rb">feedback_runbook</span> Verified precedent from 2026-03-22 by alice — identical pattern, same service. <em>Boosted to top by rerank.</em></li>
+        <li><span class="badge badge-cm">controlm_logs</span> <code>FIN_DAILY_BATCH</code> exit=8 at 2026-04-18T02:14:00, order_id=4A2B</li>
+        <li><span class="badge badge-log">splunk_app</span> 02:13:57 <code>OrderSvc: DB connection timeout</code> × 47 events</li>
+        <li><span class="badge badge-log">splunk_perf</span> host <code>fin-db-01</code> <code>/var</code> at 98% @ 02:10–02:20</li>
+      </ul>
+
+      <p><strong>Blast radius:</strong> overnight batch; no customer-facing impact until 06:00 reporting.</p>
+      <p><strong>Immediate mitigation:</strong> free <code>/var</code> on <code>fin-db-01</code>, rerun job manually, monitor disk for next 2h.</p>
+
+      <p class="trace-caption">
+        intent: <code>rca</code> ·
+        sources: controlm_logs, splunk_app, splunk_perf, feedback_runbook ·
+        trace: <code>7f3a9c21e8d1</code><br>
+        — inspect with <code>python scripts/view_audit.py --trace 7f3a9c21e8d1</code>
+      </p>
+    </div>
+  </div>
+
+  <div class="chat-input">
+    <input type="text" placeholder="Type your question...">
+  </div>
+
+  <p class="note">
+    Scene 2 — the yellow <span class="badge badge-rb">feedback_runbook</span>
+    badge shows a human-reviewed precedent was retrieved and promoted by the
+    rerank boost. The trace-id is the handle for the full audit trail.
+  </p>
+</div>
+
+<!-- =============== SCENE 3: feedback widget =============== -->
+<div class="scene" id="s3">
+  <h2>Ask anything about your prod</h2>
+
+  <div class="bubble">
+    <div class="avatar user">R</div>
+    <div class="body">
+      <p>Why did FIN_DAILY_BATCH fail overnight on INC0012345?</p>
+    </div>
+  </div>
+
+  <div class="bubble">
+    <div class="avatar bot">🤖</div>
+    <div class="body">
+      <p>Root cause: disk fill on <code>fin-db-01</code>. Evidence: <code>/var</code> at 98%, connection timeouts in orders service, exit code 8 from Control-M…</p>
+      <p class="trace-caption">
+        intent: <code>rca</code> · trace: <code>7f3a9c21e8d1</code>
+      </p>
+    </div>
+  </div>
+
+  <div class="feedback-card">
+    <h3>Was this RCA useful?</h3>
+    <p class="sub">Your rating trains the runbook. Spot-on responses are captured as verified precedents the agent will reuse for similar questions.</p>
+    <div class="btn-row">
+      <button class="btn good">✓ Spot-on</button>
+      <button class="btn meh">≈ Close but not complete</button>
+      <button class="btn bad">✗ Incorrect</button>
+    </div>
+  </div>
+
+  <p class="note">
+    Scene 3 — three-button verdict widget. <strong>Spot-on</strong> records the
+    agent's answer as the canonical version.
+    <strong>Close</strong> opens a text area where the reviewer types the
+    correction — <em>that text</em> (not the agent's original) enters the runbook.
+    <strong>Incorrect</strong> takes a note but creates no runbook entry.
+  </p>
+</div>
+
+<!-- =============== SCENE 4: SN posting =============== -->
+<div class="scene" id="s4">
+  <h2>Ask anything about your prod</h2>
+
+  <div class="bubble">
+    <div class="avatar user">R</div>
+    <div class="body"><p>Why did FIN_DAILY_BATCH fail overnight on INC0012345?</p></div>
+  </div>
+
+  <div class="bubble">
+    <div class="avatar bot">🤖</div>
+    <div class="body">
+      <p>Most likely root cause: <code>/var</code> on fin-db-01 reached 98%, triggering DB connection timeouts…</p>
+      <p class="trace-caption">trace: <code>7f3a9c21e8d1</code></p>
+    </div>
+  </div>
+
+  <div class="sn-card">
+    <details open>
+      <summary>📤 Post this RCA to ServiceNow</summary>
+      <div class="sn-input-row">
+        <div>
+          <label>Incident number</label>
+          <input type="text" value="INC0012345">
+        </div>
+        <div>
+          <label>Post as</label>
+          <select style="width:100%;background:var(--bg-input);color:var(--text);border:1px solid var(--border);padding:8px;border-radius:6px;">
+            <option>Work notes (internal)</option>
+            <option>Comments (customer-visible)</option>
+          </select>
+        </div>
+      </div>
+
+      <details style="margin-top:14px;">
+        <summary>Preview</summary>
+        <pre class="preview">=== Automated RCA (generated by RTCE AI) ===
+
+Query: Why did FIN_DAILY_BATCH fail overnight on INC0012345?
+Routing intent: rca
+
+Most likely root cause: the job failed at 02:14 when
+the /var filesystem on fin-db-01 reached 98% utilisation…
+
+--- Sources ---
+  1. [feedback_runbook] verified by alice 2026-03-22
+  2. [controlm_logs]   job_name=FIN_DAILY_BATCH timestamp=2026-04-18T02:14:00
+  3. [splunk_app]      timestamp=2026-04-18T02:13:57 host=fin-db-01
+  4. [splunk_perf]     host=fin-db-01 max_disk_pct=98
+
+Note: this RCA is an automated draft based on retrieved
+context. Please review before acting.</pre>
+      </details>
+
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn">Dry-run (no write)</button>
+        <button class="btn primary">Post to ServiceNow</button>
+      </div>
+    </details>
+  </div>
+
+  <p class="note">
+    Scene 4 — the SN-posting panel auto-opens when the query mentions an
+    <code>INC…</code> number. Dry-run shows exactly what would land on the
+    ticket without calling ServiceNow. The posted work-note always ends with
+    the "automated draft" disclaimer.
+  </p>
+</div>
+
+</main>
+</div>
+
+<script>
+  function show(id) {
+    document.querySelectorAll('.scene').forEach(e => e.classList.remove('on'));
+    document.getElementById(id).classList.add('on');
+    document.querySelectorAll('.scene-ctl button').forEach(b => b.classList.remove('on'));
+    document.getElementById('b' + id.slice(1)).classList.add('on');
+  }
+
+  // Universe toggle — repaint the selected highlight and update the "Current"
+  // label so the preview behaves like the real Streamlit app.
+  const UNIVERSE_LABELS = {
+    legacy: "Legacy (4.9)",
+    new:    "New (5.3)"
+  };
+  function updateUniverse() {
+    const selected = document.querySelector('input[name="universe"]:checked').value;
+    const legacyLabel = document.getElementById('u-legacy-label');
+    const newLabel    = document.getElementById('u-new-label');
+    const current     = document.getElementById('u-current');
+
+    // bg-input (dim) / accent (red) indicates selection
+    legacyLabel.style.background = selected === 'legacy' ? 'var(--accent)' : 'var(--bg-input)';
+    legacyLabel.style.color      = selected === 'legacy' ? 'white' : 'var(--text)';
+    newLabel.style.background    = selected === 'new'    ? 'var(--accent)' : 'var(--bg-input)';
+    newLabel.style.color         = selected === 'new'    ? 'white' : 'var(--text)';
+    current.textContent = UNIVERSE_LABELS[selected];
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+# ============================================================================
+# Streamlit config for RTCE AI.
+# Picked up automatically when `streamlit run …` is invoked from the project
+# root (which both scripts/start_ui.sh and demo/start_demo.sh already do).
+# ============================================================================
+
+[client]
+# Hide the "Deploy" button + most of the ⋮ menu — this is an internal tool,
+# not a public Streamlit Cloud demo. Options: auto | developer | viewer | minimal
+toolbarMode = "minimal"
+
+# Keep error tracebacks visible in the UI during development.
+# Flip to false before exposing this beyond localhost.
+showErrorDetails = true
+
+
+[browser]
+# Don't phone home to Streamlit's telemetry. This is a corporate-data app —
+# no pings to third-party analytics.
+gatherUsageStats = false
+
+
+[server]
+# Let Cmd+S / Ctrl+S in an editor auto-rerun the app during development.
+# Safe at dev time; turn off if this bothers you in production.
+runOnSave = false
+
+# Max upload size in MB — no direct uploads in our UI today, keep conservative.
+maxUploadSize = 50
+
+
+[theme]
+# Light-touch theme so the UI looks like "our tool" rather than a stock
+# Streamlit demo. Adjust freely.
+base = "dark"
+primaryColor = "#ff4b4b"
+backgroundColor = "#0e1117"
+secondaryBackgroundColor = "#181a23"
+textColor = "#fafafa"

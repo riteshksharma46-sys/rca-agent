@@ -1,0 +1,21 @@
+.env
+.venv/
+.venv-demo/
+venv/
+demo/_demo_logs/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# local data
+data/
+logs/
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
